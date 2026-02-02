@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Library System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: linear-gradient(120deg, #141e30, #243b55);
+            color: white;
+        }
+        
+        header {
+            background: #ff9800;
+            padding: 15px;
+            text-align: center;
+            font-size: 26px;
+        }
+        
+        .container {
+            width: 95%;
+            margin: auto;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+        }
+        
+        input,
+        select,
+        button {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+        }
+        
+        button {
+            background: #ff5722;
+            color: white;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            opacity: 0.8;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th,
+        td {
+            padding: 8px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        th {
+            background: #ff9800;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .stats div {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            width: 30%;
+            text-align: center;
+        }
+        
+        .available {
+            color: lightgreen;
+        }
+        
+        .issued {
+            color: red;
+        }
+        
+        .late {
+            color: yellow;
+        }
+        
+        .dark {
+            background: #111;
+        }
+        
+        .toggle {
+            float: right;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        📚 Smart Library Book System
+        <button class="toggle" onclick="toggleMode()">Toggle Mode</button>
+    </header>
+
+    <div class="container">
+
+        <!-- ADD BOOK -->
+        <div class="card">
+            <h3>Add Book</h3>
+            <input id="bookName" placeholder="Book Name">
+            <input id="author" placeholder="Author">
+            <select id="category">
+<option>Science</option>
+<option>Programming</option>
+<option>History</option>
+<option>Novel</option>
+</select>
+            <input id="quantity" type="number" placeholder="Quantity" value="1">
+            <button onclick="addBook()">Add Book</button>
+        </div>
+
+        <!-- ISSUE BOOK -->
+        <div class="card">
+            <h3>Issue Book</h3>
+            <input id="issueBook" placeholder="Book Name">
+            <input id="student" placeholder="Student Name">
+            <input type="date" id="dueDate">
+            <button onclick="issueBook()">Issue</button>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="card">
+            <h3>Search Book</h3>
+            <input id="searchBox" onkeyup="displayBooks()" placeholder="Search...">
+        </div>
+
+        <!-- STATS -->
+        <div class="card stats">
+            <div>Total Books<br><span id="total">0</span></div>
+            <div>Issued<br><span id="issued">0</span></div>
+            <div>Available<br><span id="available">0</span></div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card">
+            <h3>Library Records</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Author</th>
+                        <th>Category</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Student</th>
+                        <th>Due</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        let books = JSON.parse(localStorage.getItem("books")) || [];
+
+        function save() {
+            localStorage.setItem("books", JSON.stringify(books));
+        }
+
+        function addBook() {
+            let name = bookName.value.trim();
+            if (!name) return alert("Enter book name");
+
+            books.push({
+                name,
+                author: author.value,
+                category: category.value,
+                quantity: parseInt(quantity.value),
+                status: "Available",
+                student: "",
+                due: ""
+            });
+
+            save();
+            displayBooks();
+        }
+
+        function issueBook() {
+            let name = issueBook.value.trim();
+            let studentName = student.value.trim();
+
+            let book = books.find(b => b.name === name && b.quantity > 0);
+
+            if (!book) return alert("Book not available");
+
+            book.quantity--;
+            book.status = "Issued";
+            book.student = studentName;
+            book.due = dueDate.value;
+
+            save();
+            displayBooks();
+        }
+
+        function returnBook(i) {
+            books[i].quantity++;
+            books[i].status = "Available";
+            books[i].student = "";
+            books[i].due = "";
+            save();
+            displayBooks();
+        }
+
+        function deleteBook(i) {
+            books.splice(i, 1);
+            save();
+            displayBooks();
+        }
+
+        function displayBooks() {
+            let search = searchBox.value.toLowerCase();
+            let html = "";
+            let issuedCount = 0;
+
+            books.forEach((b, i) => {
+                        if (!b.name.toLowerCase().includes(search)) return;
+
+                        let late = "";
+                        if (b.due) {
+                            let today = new Date().toISOString().split('T')[0];
+                            if (today > b.due) late = "late";
+                        }
+
+                        if (b.status === "Issued") issuedCount++;
+
+                        html += `
+<tr>
+<td>${b.name}</td>
+<td>${b.author}</td>
+<td>${b.category}</td>
+<td>${b.quantity}</td>
+<td class="${b.status==='Issued'?'issued':'available'}">${b.status}</td>
+<td>${b.student}</td>
+<td class="${late}">${b.due||""}</td>
+<td>
+${b.status==="Issued"?
+`<button onclick="returnBook(${i})">Return</button>`:""}
+<button onclick="deleteBook(${i})">Delete</button>
+</td>
+</tr>`;
+});
+
+table.innerHTML=html;
+
+total.innerText=books.length;
+issued.innerText=issuedCount;
+available.innerText=books.length-issuedCount;
+}
+
+function toggleMode(){
+document.body.classList.toggle("dark");
+}
+
+displayBooks();
+    </script>
+
+</body>
+
+</html>
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Library Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="loginBox">
+        <h2>Library Admin Login</h2>
+
+        <input id="user" placeholder="Username">
+        <input id="pass" type="password" placeholder="Password">
+
+        <button onclick="login()">Login</button>
+
+    </div>
+
+    <script>
+        function login() {
+            let u = user.value;
+            let p = pass.value;
+
+            if (u === "admin" && p === "admin123") {
+                sessionStorage.setItem("login", true);
+                window.location = "index.html";
+            } else {
+                alert("Wrong credentials");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
+<script>
+    if (!sessionStorage.getItem("login")) {
+        window.location = "login.html";
+    }
+</script><button onclick="logout()">Logout</button>
